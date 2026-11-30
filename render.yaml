@@ -15,8 +15,6 @@ services:
         fromDatabase:
           name: konditer-db
           property: connectionString
-      - key: SESSION_SECRET
-        generateValue: true
       - key: ADMIN_LOGIN
         value: admin
       - key: ADMIN_PASSWORD

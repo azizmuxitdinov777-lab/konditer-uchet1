@@ -2,7 +2,7 @@ import express from 'express';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { initDb } from './db.js';
-import { loadUser, ensureAdmin } from './auth.js';
+import { loadUser, ensureAdmin, initSecret } from './auth.js';
 import api from './routes.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -32,5 +32,9 @@ app.get('/{*splat}', (_req, res) => res.sendFile(path.join(pub, 'index.html')));
 
 const port = Number(process.env.PORT) || 3000;
 const kind = await initDb();
+if (kind === 'pglite' && process.env.NODE_ENV === 'production') {
+  console.warn('ВНИМАНИЕ: DATABASE_URL не задан — данные хранятся во временной локальной БД и пропадут при перезапуске!');
+}
+await initSecret();
 await ensureAdmin();
 app.listen(port, () => console.log(`Учёт продаж запущен: http://localhost:${port} (БД: ${kind})`));

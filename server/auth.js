@@ -1,7 +1,16 @@
 import crypto from 'node:crypto';
 import { q, one } from './db.js';
 
-const SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
+// Секрет сессий: из SESSION_SECRET, иначе генерируется один раз и хранится в БД,
+// чтобы перезапуски сервера (на бесплатном Render — частые) не разлогинивали пользователей.
+let SECRET = process.env.SESSION_SECRET || '';
+export async function initSecret() {
+  if (SECRET) return;
+  const row = await one("SELECT value FROM settings WHERE key='session_secret'");
+  if (row?.value) { SECRET = row.value; return; }
+  SECRET = crypto.randomBytes(32).toString('hex');
+  await q("INSERT INTO settings(key,value) VALUES ('session_secret',$1) ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value", [SECRET]);
+}
 const COOKIE = 'sid';
 const TTL_MS = 30 * 24 * 3600 * 1000; // 30 дней
 

@@ -39,7 +39,7 @@ async function audit(db, req, action, entity, entityId, details = '') {
 }
 
 async function settingsMap() {
-  const rows = await q('SELECT key, value FROM settings');
+  const rows = await q("SELECT key, value FROM settings WHERE key <> 'session_secret'");
   return Object.fromEntries(rows.map(r => [r.key, r.value]));
 }
 
@@ -613,7 +613,9 @@ const BACKUP_TABLES = ['settings', 'products', 'price_history', 'stores', 'sales
 
 api.get('/backup', requireAdmin, async (req, res) => {
   const data = { app: 'konditer-uchet', version: 1, created_at: new Date().toISOString(), tables: {} };
-  for (const t of BACKUP_TABLES) data.tables[t] = await q(`SELECT * FROM ${t} ORDER BY 1`);
+  for (const t of BACKUP_TABLES) {
+    data.tables[t] = await q(t === 'settings' ? "SELECT * FROM settings WHERE key <> 'session_secret'" : `SELECT * FROM ${t} ORDER BY 1`);
+  }
   await audit({ query: q }, req, 'Резервная копия', 'backup', null);
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.setHeader('Content-Disposition', `attachment; filename="backup_${today()}.json"`);
@@ -624,13 +626,15 @@ api.post('/restore', requireAdmin, async (req, res) => {
   const data = req.body;
   if (data?.app !== 'konditer-uchet' || !data.tables) bad('Это не файл резервной копии');
   const counts = await tx(async db => {
+    const [secret] = await db.query("SELECT value FROM settings WHERE key='session_secret'");
     await db.query(`TRUNCATE ${[...BACKUP_TABLES].reverse().join(', ')} RESTART IDENTITY CASCADE`);
     const counts = {};
     for (const t of BACKUP_TABLES) {
       const rows = Array.isArray(data.tables[t]) ? data.tables[t] : [];
       const cols = (await db.query(
-        `SELECT column_name FROM information_schema.columns WHERE table_name=$1`, [t])).map(c => c.column_name);
+        `SELECT column_name FROM information_schema.columns WHERE table_name=$1 AND table_schema=current_schema()`, [t])).map(c => c.column_name);
       for (const r of rows) {
+        if (t === 'settings' && r.key === 'session_secret') continue;
         const keys = Object.keys(r).filter(k => cols.includes(k));
         await db.query(
           `INSERT INTO ${t}(${keys.join(',')}) VALUES (${keys.map((_, i) => '$' + (i + 1)).join(',')})`,
@@ -641,6 +645,7 @@ api.post('/restore', requireAdmin, async (req, res) => {
       }
       counts[t] = rows.length;
     }
+    if (secret) await db.query("INSERT INTO settings(key,value) VALUES ('session_secret',$1) ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value", [secret.value]);
     await audit(db, req, 'Восстановление из копии', 'backup', null, JSON.stringify(counts));
     return counts;
   });

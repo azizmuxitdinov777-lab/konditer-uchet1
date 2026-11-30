@@ -17,6 +17,12 @@ export async function initDb() {
     pg.types.setTypeParser(INT8, v => (v === null ? null : parseInt(v, 10)));
     pg.types.setTypeParser(DATE, v => v);
     const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 5 });
+    // DB_SCHEMA — отдельная схема, если база общая с другим приложением.
+    const schemaName = (process.env.DB_SCHEMA || '').replace(/[^a-z0-9_]/gi, '');
+    if (schemaName) {
+      await pool.query(`CREATE SCHEMA IF NOT EXISTS ${schemaName}`);
+      pool.on('connect', c => { c.query(`SET search_path TO ${schemaName}, public`); });
+    }
     const wrap = c => ({ query: (t, p) => c.query(t, p).then(r => r.rows) });
     impl = {
       kind: 'postgres',
