@@ -1,0 +1,32 @@
+# Blueprint для текущего деплоя: сайт подключается к уже существующей бесплатной базе
+# pastry-sales-db и хранит свои таблицы в отдельной схеме "konditer".
+# Пароль базы подставляет сам Render (fromDatabase) — он не хранится в репозитории.
+services:
+  - type: web
+    name: konditer-uchet
+    runtime: node
+    plan: free
+    region: frankfurt
+    branch: main
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DB_SCHEMA
+        value: konditer
+      - key: ADMIN_LOGIN
+        value: admin
+      - key: DATABASE_URL
+        fromDatabase:
+          name: pastry-sales-db
+          property: connectionString
+
+databases:
+  - name: pastry-sales-db
+    plan: free
+    region: frankfurt
+    databaseName: pastry_sales_db
+    user: pastry_sales_db_user
+    postgresMajorVersion: "17"
