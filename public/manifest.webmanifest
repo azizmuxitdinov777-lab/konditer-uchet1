@@ -1,0 +1,16 @@
+{
+  "name": "Учёт продаж — кондитерский цех",
+  "short_name": "Учёт продаж",
+  "description": "Продажи, оплаты и задолженности магазинов",
+  "lang": "ru",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f5f3f0",
+  "theme_color": "#b4235a",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}

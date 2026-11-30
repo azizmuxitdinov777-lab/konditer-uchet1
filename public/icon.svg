@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e0588d"/>
+      <stop offset=".55" stop-color="#b4235a"/>
+      <stop offset="1" stop-color="#6d1538"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="url(#g)"/>
+  <!-- крем -->
+  <path d="M146 262c-22 0-38-18-34-40 3-17 18-29 35-29 2-38 33-66 70-63 14-27 44-42 74-34 29 7 49 32 51 61 32 1 57 28 54 60-2 25-23 45-48 45H146z" fill="#fff"/>
+  <circle cx="256" cy="112" r="20" fill="#ffd1e1"/>
+  <!-- стаканчик -->
+  <path d="M138 282h236l-26 140c-3 15-16 26-31 26H195c-15 0-28-11-31-26z" fill="#ffd1e1"/>
+  <path d="M206 300l10 130M256 300v130M306 300l-10 130" stroke="#b4235a" stroke-width="14" stroke-linecap="round" opacity=".55"/>
+</svg>
